@@ -23,7 +23,7 @@
 }
 
 /* app.js が配色を書き込むまでの最初の描画用 */
-:root[data-theme="dark"] { --color-bg: #0f1420; --color-text: #e5e7eb; color-scheme: dark; }
+:root[data-theme="dark"] { --color-bg: #0f1420; --color-text: #e5e7eb; }
 
 /* ===== Reset ===== */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -61,10 +61,10 @@ a:hover { text-decoration: underline; }
   height: 52px;
   display: flex; align-items: center; justify-content: space-between;
 }
-.nav-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--color-text); }
+.nav-brand { flex-shrink: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--color-text); }
 .nav-brand-icon { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .nav-links, .nav-tools { display: flex; align-items: center; gap: var(--spacing-md); }
-.nav-links { margin-left: auto; margin-right: var(--spacing-md); }
+.nav-links { margin-left: auto; margin-right: 24px; gap: 24px; }
 .nav-links a { font-size: 13px; font-weight: 600; color: var(--color-text-muted); transition: color 0.15s; }
 .nav-links a:hover { color: var(--color-text); text-decoration: none; }
 .nav-links a.nav-active { color: var(--color-text); font-weight: 700; border-bottom: 2px solid var(--color-text); padding-bottom: 1px; }
