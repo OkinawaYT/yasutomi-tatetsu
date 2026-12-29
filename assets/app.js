@@ -1150,6 +1150,73 @@ async function renderFooter(profile) {
     ${updatedStr ? `<p style="margin-top:4px;font-size:12px">${lang === 'ja' ? `最終更新：${updatedStr}` : `Last updated: ${updatedStr}`}</p>` : ''}`;
 }
 
+// ── 検索エンジン向けの情報（title / description / canonical / 構造化データ）──────
+const SITE_URL = 'https://okinawayt.github.io/yasutomi-tatetsu/';
+
+function addHead(tag, attrs, text) {
+  const el = document.createElement(tag);
+  Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+  if (text) el.textContent = text;
+  document.head.appendChild(el);
+}
+function addJsonLd(data) {
+  addHead('script', { type: 'application/ld+json' }, JSON.stringify({ '@context': 'https://schema.org', ...data }));
+}
+
+function applyMeta(profile) {
+  addHead('link', { rel: 'canonical', href: SITE_URL + makeUrl(currentPage) });
+  ['en', 'ja'].forEach(l => addHead('link', { rel: 'alternate', hreflang: l, href: SITE_URL + makeUrl(currentPage, l) }));
+  if (!profile) return;
+
+  const brand = profile.brand || t(profile.name);
+  const [, enLabel, jaLabel] = NAV_PAGES.find(([page]) => page === currentPage);
+  const pageLabel = lang === 'ja' ? jaLabel : enLabel;
+  const who = `${t(profile.name)} — ${t(profile.role)}, ${t(profile.organization)}`;
+  document.title = currentPage === 'bio' ? `${t(profile.name)} | ${brand}` : `${pageLabel} | ${brand}`;
+  document.querySelector('meta[name="description"]')?.setAttribute('content',
+    currentPage === 'bio' ? who : `${pageLabel} | ${who}`);
+
+  if (currentPage !== 'bio') return;
+  const links = Object.values(profile.links || {}).filter(u => u.startsWith('https://'));
+  const orcid = profile.links?.orcid;
+  addJsonLd({
+    '@type': 'ProfilePage',
+    mainEntity: {
+      '@type': 'Person',
+      '@id': `${SITE_URL}#person`,
+      name: t(profile.name),
+      alternateName: Object.values(profile.name).filter(n => n !== t(profile.name)),
+      jobTitle: t(profile.role),
+      affiliation: { '@type': 'CollegeOrUniversity', name: t(profile.organization) },
+      url: SITE_URL,
+      image: `${SITE_URL}assets/og.jpg`,
+      ...(orcid && { identifier: { '@type': 'PropertyValue', propertyID: 'ORCID', value: orcid } }),
+      sameAs: links,
+    },
+  });
+}
+
+// 論文一覧を ScholarlyArticle として出力する
+function addPublicationsJsonLd(pubs) {
+  const plain = s => String(s || '').replace(/<\/?(sub|sup|i|b|em)>/gi, '');
+  addJsonLd({
+    '@type': 'ItemList',
+    itemListElement: (pubs.items || []).filter(p => !p.draft).map((p, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      item: {
+        '@type': 'ScholarlyArticle',
+        name: plain(p.title),
+        author: String(p.authors || '').replace(/ et al\.$/, '').split(', ').filter(Boolean)
+          .map(name => ({ '@type': 'Person', name })),
+        datePublished: dateYear(p.date),
+        ...(p.journal && { isPartOf: { '@type': 'Periodical', name: p.journal } }),
+        ...(p.doi && { '@id': `https://doi.org/${p.doi}`, url: `https://doi.org/${p.doi}` }),
+      },
+    })),
+  });
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────────
 const getYAML = path => getText(path).then(x => jsyaml.load(x) || {}).catch(e => { console.warn(e.message); return {}; });
 const rm = name => getJSON(`data/${name}.json`);
@@ -1166,7 +1233,11 @@ const PAGE_RENDERERS = {
     renderHighlights(story, videos, playlists);
     renderNews(news, pubs, pres, awards);
   },
-  publications: async () => renderPublications(await rm('publications')),
+  publications: async () => {
+    const pubs = await rm('publications');
+    renderPublications(pubs);
+    addPublicationsJsonLd(pubs);
+  },
   talks:        async () => renderTalks(...await Promise.all([rm('presentations'), rm('media_coverage')])),
   experience:   async () => renderExperience(...await Promise.all([
     rm('research_experience'), rm('education'), rm('teaching_experience'),
@@ -1193,12 +1264,7 @@ async function main() {
     applyDesign(),
   ]);
 
-  // title / meta を profile.yaml から動的に設定
-  if (profile) {
-    document.title = profile.brand || t(profile.name);
-    document.querySelector('meta[name="description"]')?.setAttribute('content',
-      `${t(profile.name)} — ${t(profile.role)}, ${t(profile.organization)}`);
-  }
+  applyMeta(profile);
 
   renderNav(profile);
   renderFooter(profile);

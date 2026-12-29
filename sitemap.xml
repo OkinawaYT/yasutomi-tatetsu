@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ページを増やしたらここにも足す（assets/app.js の NAV_PAGES と対応） -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=publications</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=publications"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=publications"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=publications</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=publications"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=publications"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=talks</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=talks"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=talks"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=talks</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=talks"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=talks"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=experience</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=experience"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=experience"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=experience</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=experience"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=experience"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=projects</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=projects"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=projects"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=projects</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=projects"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=projects"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=activities</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=activities"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=activities"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=activities</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=activities"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=activities"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=materials</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=materials"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=materials"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=materials</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=materials"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=materials"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=contact</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=contact"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=contact"/>
+  </url>
+  <url>
+    <loc>https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=contact</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=en&amp;page=contact"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://okinawayt.github.io/yasutomi-tatetsu/?lang=ja&amp;page=contact"/>
+  </url>
+</urlset>
