@@ -4,6 +4,7 @@
 #   title/body: セクション見出しとその下のリード文
 #   topics: セクション内のサブセクション一覧（カードとして並ぶ）。各要素は
 #     image / image_alt / icon / title / body を持つ
+#     （image_small はカード用の幅640px版。省略可。無ければ image を使う）
 #     （image が無ければ icon を絵文字として表示）
 
 summary:
@@ -23,7 +24,8 @@ pillars:
         第一原理計算を使い、磁石や表面・界面の中で原子・電子がどう振る舞うかを、
         実際に試料を作らずコンピュータの中で明らかにします。
     topics:
-      - image: assets/img/heavyfermion.png
+      - image: assets/img/heavyfermion.webp
+        image_small: assets/img/heavyfermion-640.webp
         image_alt:
           en: "Fermi surface of a heavy-fermion compound"
           ja: "重元素化合物のフェルミ面"
@@ -41,7 +43,8 @@ pillars:
             どんな軌道を描くかを第一原理計算で予言し、強磁場実験の結果と
             照らし合わせます。
 
-      - image: assets/img/nd-magnets.png
+      - image: assets/img/nd-magnets.webp
+        image_small: assets/img/nd-magnets-640.webp
         image_alt:
           en: "Electronic structure of Nd-Fe-B magnets"
           ja: "ネオジム磁石の電子構造"
@@ -57,7 +60,8 @@ pillars:
             モーターに使われるネオジム磁石。粒界構造や元素置換によって、
             磁力を失いにくくする「保磁力」をどう高められるかを研究しています。
 
-      - image: assets/img/surface.png
+      - image: assets/img/surface.webp
+        image_small: assets/img/surface-640.webp
         image_alt:
           en: "Magnetic thin film and interface structure"
           ja: "磁性薄膜・界面の構造"
@@ -73,7 +77,8 @@ pillars:
             原子を一層ずつ積み重ねた薄膜や、異なる物質をつなげた界面では、
             バルクの物質にはない新しい磁気的性質が生まれます。
 
-      - image: assets/img/nano.png
+      - image: assets/img/nano.webp
+        image_small: assets/img/nano-640.webp
         image_alt:
           en: "Nanocrystals in a simulation"
           ja: "新しいナノ結晶構造とその安定性に関する研究"

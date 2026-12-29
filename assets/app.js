@@ -171,7 +171,7 @@ function renderNav(profile) {
   const otherFlag = lang === 'en' ? '🇯🇵' : '🇬🇧';
   document.getElementById('nav').innerHTML = `
     <div class="nav-inner">
-      <a href="${makeUrl('bio')}" class="nav-brand"><img src="assets/me_icon.png" alt="" class="nav-brand-icon">${esc(brand)}</a>
+      <a href="${makeUrl('bio')}" class="nav-brand"><img src="assets/me_icon.webp" alt="" width="28" height="28" class="nav-brand-icon">${esc(brand)}</a>
       <div class="nav-links">
         ${NAV_PAGES.map(([page, enLabel, jaLabel]) => {
           const label  = lang === 'ja' ? jaLabel : enLabel;
@@ -224,7 +224,7 @@ function renderBio(profile) {
   el.innerHTML = `
     <div class="bio-inner">
       <div class="bio-photo">
-        <img src="assets/me.png" alt="${esc(t(profile.name))}">
+        <img src="assets/me.webp" alt="${esc(t(profile.name))}" width="130" height="130">
       </div>
       <div class="bio-text">
         <h1 class="bio-name">${esc(t(profile.name))}</h1>
@@ -957,8 +957,10 @@ function renderResearchSummary(story) {
 // 表示するので、カード自体は画像＋タイトル＋2行スニペットの同じ高さに保てる。
 let HIGHLIGHT_TOPICS = [];
 
-function topicMediaHtml(tp) {
-  if (tp.image) return `<img src="${esc(tp.image)}" alt="${esc(t(tp.image_alt, t(tp.title)))}" loading="lazy">`;
+// small = true のときはカード用の縮小版（image_small）を優先する
+function topicMediaHtml(tp, small = false) {
+  const src = (small && tp.image_small) || tp.image;
+  if (src) return `<img src="${esc(src)}" alt="${esc(t(tp.image_alt, t(tp.title)))}" loading="lazy">`;
   return `<div class="hl-icon-media">${esc(tp.icon || '')}</div>`;
 }
 
@@ -976,7 +978,7 @@ function renderPillars(pillars) {
       const snippet = esc(t(tp.body)).replace(/\n/g, ' ');
       return `
         <button type="button" class="hl-card" data-hl-index="${cardIndex}">
-          <span class="hl-card-media">${topicMediaHtml(tp)}</span>
+          <span class="hl-card-media">${topicMediaHtml(tp, true)}</span>
           <span class="hl-card-body">
             <span class="hl-card-title">${esc(t(tp.title))}</span>
             <span class="hl-card-snippet">${snippet}</span>
