@@ -45,7 +45,7 @@ def geocode(place, cache, max_retries=4):
         f"?q={requests.utils.quote(place)}"
         "&format=json&limit=1&accept-language=ja,en"
     )
-    headers = {"User-Agent": "TatetsuLab-ResearchmapSync/1.0 (y.tatetsu@meio-u.ac.jp)"}
+    headers = {"User-Agent": "TatetsuLab-ResearchmapSync/1.0 (+https://okinawayt.github.io/yasutomi-tatetsu/)"}
 
     for attempt in range(max_retries):
         try:
