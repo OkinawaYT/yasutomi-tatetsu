@@ -6,7 +6,7 @@ const lang = params.get('lang') ||
 
 // ── Page routing ─────────────────────────────────────────────────────────────
 // ?page=X で表示するセクションを切り替える。デフォルトは 'bio'（About）
-const currentPage = params.get('page') || 'bio';
+const requestedPage = params.get('page') || 'bio';
 
 // ── ダークモード ──────────────────────────────────────────────────────────────
 // design.md はテーマに関わらず --color-* を documentElement に直接（インライン
@@ -46,6 +46,7 @@ function bindThemeToggle() {
     const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     localStorage.setItem(THEME_KEY, next);
     applyTheme(next);
+    redrawCharts();
   });
 }
 
@@ -63,6 +64,8 @@ const PAGE_SECTIONS = {
   materials:    ['materials', 'others'],  // materials が先、others が後
   contact:      ['contact'],
 };
+// 知らない page が指定されたら About を表示する
+const currentPage = Object.hasOwn(PAGE_SECTIONS, requestedPage) ? requestedPage : 'bio';
 const ALL_SECTION_IDS = ['bio', 'research-summary', 'publications', 'talks', 'experience',
                           'projects', 'activities', 'materials', 'others', 'news', 'highlights', 'contact'];
 
@@ -74,14 +77,12 @@ function makeUrl(page, langCode) {
   return `?${p.toString()}`;
 }
 
-// レンダリング後にページルーティングを適用
+// 表示中のページ以外のセクションを隠す（データを読み込む前に呼ぶ）
 function applyPageRouting() {
-  const toShow = PAGE_SECTIONS[currentPage] || PAGE_SECTIONS['bio'];
+  const toShow = PAGE_SECTIONS[currentPage];
   ALL_SECTION_IDS.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
-    // .no-data が付いている = データなしで render 側が非表示にした → page routing は適用しない
-    if (el.classList.contains('no-data')) return;
     el.style.display = toShow.includes(id) ? '' : 'none';
   });
 }
@@ -105,6 +106,30 @@ async function getText(path) {
 async function getJSON(path) {
   try { const r = await fetch(path); return r.ok ? r.json() : { items: [] }; }
   catch { return { items: [] }; }
+}
+
+// 外部ライブラリは使うページでだけ読み込む（版と SRI を固定）
+const _scripts = {};
+function loadScript(src, integrity) {
+  return _scripts[src] ||= new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    Object.assign(s, { src, integrity, crossOrigin: 'anonymous', onload: resolve,
+      onerror: () => reject(new Error(`failed to load ${src}`)) });
+    document.head.appendChild(s);
+  });
+}
+const loadChart = () => loadScript(
+  'https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js',
+  'sha256-vOFUCAlZxXS+C7axqST/MvCOvG/0YMFZFx9RxTgCyEQ=');
+function loadLeaflet() {
+  const css = document.createElement('link');
+  Object.assign(css, { rel: 'stylesheet', href: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+    integrity: 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=', crossOrigin: 'anonymous' });
+  const cssReady = new Promise((resolve, reject) => { css.onload = resolve; css.onerror = () => reject(new Error('leaflet.css')); });
+  document.head.appendChild(css);
+  return Promise.all([cssReady, loadScript(
+    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+    'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=')]);
 }
 
 // ── Social icon SVGs ────────────────────────────────────────────────────────
@@ -253,13 +278,52 @@ const CHART_COLOR_POSTER   = '#4BBFD8';
 const CHART_COLOR_INVITED  = '#007EA3';
 const CHART_COLOR_OTHER    = '#B0DFE8';
 
-function _mkChart(id, config) {
-  setTimeout(() => {
-    const canvas = document.getElementById(id);
-    if (!canvas || !window.Chart) return;
-    if (canvas._chart) canvas._chart.destroy();
-    canvas._chart = new Chart(canvas, config);
-  }, 0);
+// makeConfig は設定を返す関数。軸や凡例の色は作成時に決まるので、
+// テーマを切り替えたら redrawCharts() で作り直す。
+const _charts = new Map(); // canvas id → { makeConfig, chart }
+
+async function _mkChart(id, makeConfig) {
+  _charts.set(id, { makeConfig });
+  try { await loadChart(); } catch (e) { console.warn('chart.js:', e.message); return; }
+  drawChart(id);
+}
+function drawChart(id) {
+  const canvas = document.getElementById(id);
+  const entry = _charts.get(id);
+  if (!canvas || !window.Chart) return;
+  const css = getComputedStyle(document.documentElement);
+  Chart.defaults.color = css.getPropertyValue('--color-text-muted').trim();
+  Chart.defaults.borderColor = css.getPropertyValue('--color-border').trim();
+  entry.chart?.destroy();
+  entry.chart = new Chart(canvas, entry.makeConfig());
+}
+function redrawCharts() { _charts.forEach((_, id) => drawChart(id)); }
+
+// 年別件数の棒グラフ（論文・社会貢献で共用）。年の数を返す
+function yearlyBarChart(id, items) {
+  const ja = lang === 'ja';
+  const counts = {};
+  items.forEach(({ date }) => { const y = dateYear(date); if (y) counts[y] = (counts[y] || 0) + 1; });
+  const years = Object.keys(counts).sort();
+  _mkChart(id, () => ({
+    type: 'bar',
+    data: {
+      labels: years,
+      datasets: [{ data: years.map(y => counts[y]), backgroundColor: CHART_COLOR_PRIMARY, borderRadius: 3 }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { title: c => c[0].label + (ja ? '年' : ''), label: c => c.raw + (ja ? '件' : '') } },
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, ticks: { precision: 0 } },
+      },
+    },
+  }));
+  return years.length;
 }
 
 function pubsDashboard(items) {
@@ -268,36 +332,12 @@ function pubsDashboard(items) {
   const curY = new Date().getFullYear();
   const recent = items.filter(p => parseInt(p.date) >= curY - 4).length;
 
-  const yearCounts = {};
-  items.forEach(p => {
-    const y = String(p.date || '').slice(0, 4);
-    if (y) yearCounts[y] = (yearCounts[y] || 0) + 1;
-  });
-  const years = Object.keys(yearCounts).sort();
-
-  _mkChart('chart-pubs', {
-    type: 'bar',
-    data: {
-      labels: years,
-      datasets: [{ data: years.map(y => yearCounts[y]), backgroundColor: CHART_COLOR_PRIMARY, borderRadius: 3 }],
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { title: c => c[0].label + (label ? '年' : ''), label: c => c.raw + (label ? '件' : '') } },
-      },
-      scales: {
-        x: { grid: { display: false } },
-        y: { beginAtZero: true, ticks: { precision: 0 } },
-      },
-    },
-  });
+  const yearCount = yearlyBarChart('chart-pubs', items);
 
   const kpis = [
     { val: total,        lbl: label ? '総論文数' : 'Total' },
     { val: recent,       lbl: label ? '直近5年' : 'Last 5y' },
-    { val: years.length, lbl: label ? '発表年数' : 'Active years' },
+    { val: yearCount,    lbl: label ? '発表年数' : 'Active years' },
   ];
   return `<div class="page-dashboard">
     <div class="db-kpis">${mkKpi(kpis)}</div>
@@ -333,7 +373,7 @@ function talksDashboard(items) {
   });
   const years = Object.keys(yearData).sort();
 
-  _mkChart('chart-talks', {
+  _mkChart('chart-talks', () => ({
     type: 'bar',
     data: {
       labels: years,
@@ -354,7 +394,7 @@ function talksDashboard(items) {
         y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } },
       },
     },
-  });
+  }));
 
   const kpis = [
     { val: total,        lbl: label ? '総件数' : 'Total' },
@@ -376,31 +416,7 @@ function activitiesDashboard(items) {
   const total = items.length;
   const locs = new Set(items.filter(a => a.location).map(a => a.location)).size;
 
-  const yearCounts = {};
-  items.forEach(a => {
-    const y = String(a.date || '').slice(0, 4);
-    if (y) yearCounts[y] = (yearCounts[y] || 0) + 1;
-  });
-  const years = Object.keys(yearCounts).sort();
-
-  _mkChart('chart-acts', {
-    type: 'bar',
-    data: {
-      labels: years,
-      datasets: [{ data: years.map(y => yearCounts[y]), backgroundColor: CHART_COLOR_PRIMARY, borderRadius: 3 }],
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { title: c => c[0].label + (label ? '年' : ''), label: c => c.raw + (label ? '件' : '') } },
-      },
-      scales: {
-        x: { grid: { display: false } },
-        y: { beginAtZero: true, ticks: { precision: 0 } },
-      },
-    },
-  });
+  yearlyBarChart('chart-acts', items);
 
   const kpis = [
     { val: total, lbl: label ? '総件数' : 'Total' },
@@ -456,78 +472,38 @@ function renderPublications(data) {
     </a>`;
 }
 
-// ── Talks 地図（座標は JSON に事前格納済み）──────────────────────────────
-let _talkMap = null;
+// ── 地図（発表・社会貢献で共用）──────────────────────────────────────────────
+// 座標は同期スクリプトが data/*.json に書き込んだ lat/lon を使う。
+// 座標の無い場所はピンを出さない（閲覧者のブラウザから外部へ問い合わせない）。
+const inJapan = (lat, lon) => lat >= 20 && lat <= 46 && lon >= 123 && lon <= 154;
 
-async function geocodeLocation(place) {
-  if (!place) return null;
-  try {
-    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(place)}&format=json&limit=1`;
-    const r = await fetch(url, { headers: { 'User-Agent': 'TatetsuLab/1.0' } });
-    const data = await r.json();
-    return data[0] ? { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) } : null;
-  } catch { return null; }
-}
+async function renderLocationMap(elId, items, { countLabel, maxZoom = 8, isValid = () => true }) {
+  const mapEl = document.getElementById(elId);
+  if (!mapEl) return;
+  try { await loadLeaflet(); }
+  catch (e) { console.warn('leaflet:', e.message); mapEl.style.display = 'none'; return; }
 
-function addTalkMarker(map, lat, lon, name, items) {
-  const popup = `<strong>${esc(name)}</strong><br>${items.length} ${lang === 'ja' ? '件の発表' : 'presentation(s)'}`;
-  L.circleMarker([lat, lon], {
-    radius: 6 + Math.min(items.length, 10),
-    fillColor: '#00A3C4', color: '#fff',
-    weight: 2, opacity: 1, fillOpacity: 0.8,
-  }).bindPopup(popup).addTo(map);
-}
+  const places = {};
+  items.forEach(({ location, lat, lon }) => {
+    if (!location || location === 'オンライン' || lat == null || lon == null || !isValid(lat, lon)) return;
+    (places[location] ||= { lat, lon, count: 0 }).count += 1;
+  });
 
-async function renderTalksMap(pres) {
-  const mapEl = document.getElementById('talks-map');
-  if (!mapEl || !window.L) return;
-  if (_talkMap) { _talkMap.remove(); _talkMap = null; }
-
-  _talkMap = L.map('talks-map').setView([35.68, 139.69], 4);
+  const map = L.map(elId).setView([35.68, 139.69], 4);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     maxZoom: 18,
-  }).addTo(_talkMap);
+  }).addTo(map);
 
-  // 場所でグループ化
-  const locMap = {};
-  pres.forEach(p => {
-    if (!p.location || p.location === 'オンライン') return;
-    if (!locMap[p.location]) locMap[p.location] = [];
-    locMap[p.location].push(p);
+  const coords = Object.entries(places).map(([name, { lat, lon, count }]) => {
+    L.circleMarker([lat, lon], {
+      radius: 6 + Math.min(count, 10),
+      fillColor: '#00A3C4', color: '#fff',
+      weight: 2, opacity: 1, fillOpacity: 0.8,
+    }).bindPopup(`<strong>${esc(name)}</strong><br>${count} ${countLabel}`).addTo(map);
+    return [lat, lon];
   });
-
-  // キャッシュ読み込み
-  let cache = {};
-  try {
-    const r = await fetch('data/location_cache.json');
-    if (r.ok) cache = await r.json();
-  } catch {}
-
-  const allCoords = [];
-  const uncached = [];
-
-  for (const [loc, items] of Object.entries(locMap)) {
-    if (cache[loc]) {
-      const { lat, lon } = cache[loc];
-      addTalkMarker(_talkMap, lat, lon, loc, items);
-      allCoords.push([lat, lon]);
-    } else {
-      uncached.push(loc);
-    }
-  }
-
-  if (allCoords.length > 1) _talkMap.fitBounds(allCoords, { padding: [20, 20] });
-  else if (allCoords.length === 1) _talkMap.setView(allCoords[0], 8);
-
-  // キャッシュにない場所は非同期でジオコーディング
-  for (let i = 0; i < uncached.length; i++) {
-    if (i > 0) await new Promise(r => setTimeout(r, 1100));
-    const loc = uncached[i];
-    const coords = await geocodeLocation(loc);
-    if (!coords) continue;
-    addTalkMarker(_talkMap, coords.lat, coords.lon, loc, locMap[loc]);
-  }
+  if (coords.length) map.fitBounds(coords, { padding: [20, 20], maxZoom });
 }
 
 function renderTalks(presData, mediaData) {
@@ -603,9 +579,8 @@ function renderTalks(presData, mediaData) {
     ${talksDashboard(pres)}
     ${mapSection}${presTable}${mediaTable}`;
 
-  // 地図のジオコーディングは非同期で実行
   if (pres.some(p => p.location)) {
-    renderTalksMap(pres);
+    renderLocationMap('talks-map', pres, { countLabel: label ? '件の発表' : 'presentation(s)' });
   }
 }
 
@@ -723,74 +698,6 @@ function renderProjects(data) {
 }
 
 // ── Activities（地図 + テーブル）────────────────────────────────────────────
-let _actMap = null;
-
-async function renderActivitiesMap(items) {
-  const mapEl = document.getElementById('activities-map');
-  if (!mapEl || !window.L) return;
-  if (_actMap) { _actMap.remove(); _actMap = null; }
-  _actMap = L.map('activities-map').setView([26.5, 128.0], 8);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    maxZoom: 18,
-  }).addTo(_actMap);
-
-  // Group by location, preferring lat/lon embedded in each item
-  const locMap = {};
-  items.forEach(a => {
-    if (!a.location || a.location === 'オンライン') return;
-    if (!locMap[a.location]) locMap[a.location] = { lat: null, lon: null, acts: [] };
-    locMap[a.location].acts.push(a);
-    // Use item's own coords if valid Japan range (20-46°N, 123-154°E)
-    if (!locMap[a.location].lat && a.lat && a.lon
-        && a.lat >= 20 && a.lat <= 46 && a.lon >= 123 && a.lon <= 154) {
-      locMap[a.location].lat = a.lat;
-      locMap[a.location].lon = a.lon;
-    }
-  });
-
-  const allCoords = [];
-  const needGeocode = [];
-
-  for (const [loc, info] of Object.entries(locMap)) {
-    if (info.lat && info.lon) {
-      const popup = `<strong>${esc(loc)}</strong><br>${info.acts.length}件`;
-      L.circleMarker([info.lat, info.lon], {
-        radius: 6 + Math.min(info.acts.length, 8),
-        fillColor: '#00A3C4', color: '#fff',
-        weight: 2, opacity: 1, fillOpacity: 0.8,
-      }).bindPopup(popup).addTo(_actMap);
-      allCoords.push([info.lat, info.lon]);
-    } else {
-      needGeocode.push(loc);
-    }
-  }
-
-  if (allCoords.length) {
-    const lat = allCoords.reduce((s, c) => s + c[0], 0) / allCoords.length;
-    const lon = allCoords.reduce((s, c) => s + c[1], 0) / allCoords.length;
-    setTimeout(() => { _actMap.invalidateSize(); _actMap.setView([lat, lon], allCoords.length > 1 ? 8 : 10); }, 50);
-  }
-
-  // Fallback: geocode locations that still have no coords
-  let cache = {};
-  if (needGeocode.length) {
-    try { const r = await fetch('data/location_cache.json'); if (r.ok) cache = await r.json(); } catch {}
-  }
-  for (let i = 0; i < needGeocode.length; i++) {
-    if (i > 0) await new Promise(r => setTimeout(r, 1100));
-    const loc = needGeocode[i];
-    const coords = cache[loc] || await geocodeLocation(loc);
-    if (!coords) continue;
-    const popup = `<strong>${esc(loc)}</strong><br>${locMap[loc].acts.length}件`;
-    L.circleMarker([coords.lat, coords.lon], {
-      radius: 6 + Math.min(locMap[loc].acts.length, 8),
-      fillColor: '#00A3C4', color: '#fff',
-      weight: 2, opacity: 1, fillOpacity: 0.8,
-    }).bindPopup(popup).addTo(_actMap);
-  }
-}
-
 function renderActivities(data) {
   const el = document.getElementById('activities');
   const items = (data.items || []).filter(a => !a.draft);
@@ -831,7 +738,10 @@ function renderActivities(data) {
       </table>
     </div>`;
 
-  if (hasLocation) renderActivitiesMap(items);
+  if (hasLocation) {
+    // 国内の活動だけなので、日本の範囲外の座標（場所名の誤変換）は除く
+    renderLocationMap('activities-map', items, { countLabel: label ? '件' : 'activities', maxZoom: 10, isValid: inJapan });
+  }
 }
 
 // ── Others ────────────────────────────────────────────────────────────────────
@@ -1166,7 +1076,7 @@ function renderMaterials(data) {
 // ── Contact ───────────────────────────────────────────────────────────────────
 const CONTACT_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScumams6cqV1iuSXMizzo6TML9iJKT5cXXX8FZKnuAz_EAQTw/viewform';
 
-function renderContact(profile) {
+function renderContact() {
   const el = document.getElementById('contact');
   const label = lang === 'ja';
   el.innerHTML = `
@@ -1210,76 +1120,61 @@ async function renderFooter(profile) {
 }
 
 // ── Main ──────────────────────────────────────────────────────────────────────
+const getYAML = path => getText(path).then(x => jsyaml.load(x) || {}).catch(e => { console.warn(e.message); return {}; });
+const rm = name => getJSON(`data/${name}.json`);
+
+// 表示中のページに必要なデータだけを読み込んで描画する
+const PAGE_RENDERERS = {
+  bio: async profile => {
+    renderBio(profile);
+    const [story, news, pubs, pres, awards, videos, playlists] = await Promise.all([
+      getYAML('data/story.yaml'), getYAML('data/news.yaml'),
+      rm('publications'), rm('presentations'), rm('awards'), rm('videos'), rm('playlists'),
+    ]);
+    renderResearchSummary(story);
+    renderHighlights(story, videos, playlists);
+    renderNews(news, pubs, pres, awards);
+  },
+  publications: async () => renderPublications(await rm('publications')),
+  talks:        async () => renderTalks(...await Promise.all([rm('presentations'), rm('media_coverage')])),
+  experience:   async () => renderExperience(...await Promise.all([
+    rm('research_experience'), rm('education'), rm('teaching_experience'),
+    rm('committee_memberships'), rm('association_memberships'), rm('awards'),
+  ])),
+  projects:     async () => renderProjects(await rm('projects')),
+  activities:   async () => renderActivities(await rm('social_contribution')),
+  materials:    async () => {
+    const [materials, others] = await Promise.all([getYAML('data/materials.yaml'), rm('others')]);
+    renderMaterials(materials);
+    renderOthers(others);
+  },
+  contact:      async () => renderContact(),
+};
+
 async function main() {
-  document.getElementById('bio').innerHTML = '<div class="loading">Loading…</div>';
-  await applyDesign();
-
-  const [
-    profileYaml, newsYaml, materialsYaml, storyYaml,
-    pubs, pres, media, awards,
-    projects, areas, videos, playlists,
-    exp, edu, teach, comm, assoc,
-    soc, others,
-  ] = await Promise.all([
-    getText('data/profile.yaml').catch(() => null),
-    getText('data/news.yaml').catch(() => null),
-    getText('data/materials.yaml').catch(() => null),
-    getText('data/story.yaml').catch(() => null),
-    getJSON('data/publications.json'),
-    getJSON('data/presentations.json'),
-    getJSON('data/media_coverage.json'),
-    getJSON('data/awards.json'),
-    getJSON('data/projects.json'),
-    getJSON('data/research_areas.json'),
-    getJSON('data/videos.json'),
-    getJSON('data/playlists.json'),
-    getJSON('data/research_experience.json'),
-    getJSON('data/education.json'),
-    getJSON('data/teaching_experience.json'),
-    getJSON('data/committee_memberships.json'),
-    getJSON('data/association_memberships.json'),
-    getJSON('data/social_contribution.json'),
-    getJSON('data/others.json'),
-  ]);
-
-  const profile   = profileYaml   ? jsyaml.load(profileYaml)  : null;
-  const newsData  = newsYaml      ? jsyaml.load(newsYaml)      : {};
-  const matsData  = materialsYaml ? jsyaml.load(materialsYaml) : {};
-  const storyData = storyYaml     ? jsyaml.load(storyYaml)     : {};
-
   document.documentElement.lang = lang;
+  applyPageRouting();
+  const first = document.getElementById(PAGE_SECTIONS[currentPage][0]);
+  first.innerHTML = '<div class="loading">Loading…</div>';
+
+  const [profile] = await Promise.all([
+    getText('data/profile.yaml').then(x => jsyaml.load(x)).catch(() => null),
+    applyDesign(),
+  ]);
 
   // title / meta を profile.yaml から動的に設定
   if (profile) {
-    const brand = profile.brand || t(profile.name);
-    document.title = brand;
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) {
-      metaDesc.setAttribute('content',
-        `${t(profile.name)} — ${t(profile.role)}, ${t(profile.organization)}`);
-    }
+    document.title = profile.brand || t(profile.name);
+    document.querySelector('meta[name="description"]')?.setAttribute('content',
+      `${t(profile.name)} — ${t(profile.role)}, ${t(profile.organization)}`);
   }
 
   renderNav(profile);
-  renderBio(profile);
-  renderResearchSummary(storyData);
-  renderPublications(pubs);
-  renderTalks(pres, media);
-  renderExperience(exp, edu, teach, comm, assoc, awards);
-  renderProjects(projects);
-  renderActivities(soc);
-  renderMaterials(matsData);
-  renderOthers(others);
-  renderNews(newsData, pubs, pres, awards);
-  renderHighlights(storyData, videos, playlists);
-  renderContact(profile);
   renderFooter(profile);
-
-  // ページルーティングを最後に適用（render 後でないと el が存在しない）
-  applyPageRouting();
+  await PAGE_RENDERERS[currentPage](profile);
 }
 
 main().catch(e => {
-  document.getElementById('bio').innerHTML = `<p class="error">Error: ${esc(e.message)}</p>`;
+  document.getElementById(PAGE_SECTIONS[currentPage][0]).innerHTML = `<p class="error">Error: ${esc(e.message)}</p>`;
   console.error(e);
 });
