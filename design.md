@@ -3,12 +3,14 @@ name: Okinawa Blue 1
 colors:
   bg: "#ffffff"
   surface: "#f0f9fc"
-  primary: "#1a1a2e"
-  accent: "#00A3C4"
+  primary: "#0B3C7D"
+  accent: "#0047AB"
+  on-accent: "#ffffff"
+  shallow: "#00A3C4"
   text: "#000000"
   text-muted: "#6b6b6b"
   border: "#d9d9d4"
-  link: "#009BB5"
+  link: "#0047AB"
 typography:
   font-family: "'Inter', 'Helvetica Neue', 'Arial', system-ui, sans-serif"
   font-size-base: "16px"

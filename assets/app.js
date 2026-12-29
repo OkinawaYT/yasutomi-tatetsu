@@ -17,14 +17,14 @@ const THEME_KEY = 'tatetsu-theme';
 
 // design.md が読み込めない場合のフォールバック（:root の初期値と同じ）
 const DEFAULT_LIGHT_COLORS = {
-  bg: '#ffffff', surface: '#f8fafc', primary: '#1a1a2e', accent: '#2563eb',
-  text: '#1e293b', 'text-muted': '#64748b', border: '#e2e8f0', link: '#2563eb',
+  bg: '#ffffff', surface: '#f0f9fc', primary: '#0B3C7D', accent: '#0047AB', 'on-accent': '#ffffff',
+  shallow: '#00A3C4', text: '#000000', 'text-muted': '#6b6b6b', border: '#d9d9d4', link: '#0047AB',
 };
 // ダークモード用パレット：文字がはっきり見えるよう、背景は十分暗く、
 // 文字・アクセントは十分明るいコントラストを確保する
 const DARK_COLORS = {
-  bg: '#0f1420', surface: '#171d2e', primary: '#e7ecf7', accent: '#5b9bf5',
-  text: '#e5e7eb', 'text-muted': '#9aa4b8', border: '#2d3548', link: '#7fb3ff',
+  bg: '#0a1628', surface: '#10213a', primary: '#e7f1fa', accent: '#4FC3DC', 'on-accent': '#0a1628',
+  shallow: '#00A3C4', text: '#e5e7eb', 'text-muted': '#9fb0c6', border: '#27405f', link: '#7fd3e6',
 };
 let DESIGN_LIGHT_COLORS = null; // design.md 読み込み後、ライト側の正しい配色を保持
 
