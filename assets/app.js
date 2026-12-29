@@ -18,7 +18,7 @@ const THEME_KEY = 'tatetsu-theme';
 // design.md が読み込めない場合のフォールバック（:root の初期値と同じ）
 const DEFAULT_LIGHT_COLORS = {
   bg: '#ffffff', surface: '#f0f9fc', primary: '#0B3C7D', accent: '#0047AB', 'on-accent': '#ffffff',
-  shallow: '#00A3C4', text: '#000000', 'text-muted': '#6b6b6b', border: '#d9d9d4', link: '#0047AB',
+  shallow: '#00A3C4', text: '#000000', 'text-muted': '#596273', border: '#d9d9d4', link: '#0047AB',
 };
 // ダークモード用パレット：文字がはっきり見えるよう、背景は十分暗く、
 // 文字・アクセントは十分明るいコントラストを確保する
@@ -1148,6 +1148,7 @@ async function renderFooter(profile) {
   el.innerHTML = `
     <p>© ${new Date().getFullYear()} ${esc(name)}</p>
     ${updatedStr ? `<p style="margin-top:4px;font-size:12px">${lang === 'ja' ? `最終更新：${updatedStr}` : `Last updated: ${updatedStr}`}</p>` : ''}`;
+  window.addSeaToggle?.(el, lang === 'ja');
 }
 
 // ── 検索エンジン向けの情報（title / description / canonical / 構造化データ）──────

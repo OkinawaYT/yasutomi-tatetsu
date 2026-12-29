@@ -8,7 +8,7 @@ colors:
   on-accent: "#ffffff"
   shallow: "#00A3C4"
   text: "#000000"
-  text-muted: "#6b6b6b"
+  text-muted: "#596273"
   border: "#d9d9d4"
   link: "#0047AB"
 typography:

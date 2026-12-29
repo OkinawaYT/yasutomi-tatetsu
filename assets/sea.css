@@ -1,0 +1,46 @@
+/* 背景の「夏の海」（波・雲・泡・太陽）。形は sea.js が作る。
+   色の濃さは下の変数で調整する。やめるときは index.html の sea.css / sea.js の2行を消す。 */
+.sea {
+  --sky: #f8fdff; --w1: #ebf9fb; --w2: #def5f9; --w3: #d0eff6; --foam: #fff;
+  --puff: #fff; --puff-line: #d6f0f7;
+  --bub: #38bcd8; --bub-k: #ff9c85; --bub-y: #f2b90c; --bub-a: .38;
+  --sun: #ffeaa0; --ray: #fff3cd;
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--sky);
+}
+[data-theme="dark"] .sea {
+  --sky: #0a1628; --w1: #0c1d33; --w2: #0f253e; --w3: #122d4a; --foam: #1b3a55;
+  --puff: #0f2239; --puff-line: #1f4060;
+  --bub: #4fc3dc; --bub-a: .3;
+  --sun: #304157; --ray: transparent; /* 夜は月になる */
+}
+.wave { position: absolute; left: 0; bottom: -3vh; width: max(200%, 2000px); height: var(--h); animation: sea-flow var(--d) linear infinite; }
+.wave.r { animation-direction: reverse; }
+.wave svg { display: block; width: 100%; height: 100%; overflow: visible; animation: sea-bob var(--b) ease-in-out infinite alternate; }
+.wave path { fill: var(--c); stroke: var(--foam); stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.puff { position: absolute; top: var(--t); left: 0; width: var(--s); animation: sea-sail var(--d) linear var(--o) infinite; }
+.puff svg { display: block; width: 100%; overflow: visible; transform-origin: 50% 100%; animation: sea-boing 4.5s ease-in-out infinite alternate; }
+.puff path { fill: var(--puff); stroke: var(--puff-line); stroke-width: 3; stroke-linejoin: round; }
+.bub { position: absolute; bottom: -60px; left: var(--l); width: var(--s); height: var(--s); opacity: var(--bub-a); animation: sea-rise var(--d) linear var(--o) infinite; }
+.bub i { display: block; position: relative; width: 100%; height: 100%; border: 2.5px solid var(--bc, var(--bub)); border-radius: 50%; animation: sea-sway 3s ease-in-out infinite alternate; }
+.bub i::after { content: ""; position: absolute; left: 20%; top: 18%; width: 24%; height: 24%; border-radius: 50%; background: var(--bc, var(--bub)); }
+.bub.k { --bc: var(--bub-k); }
+.bub.y { --bc: var(--bub-y); }
+.sun { position: absolute; right: 3vw; top: 84px; width: clamp(84px, 11vw, 150px); }
+.sun svg { display: block; width: 100%; overflow: visible; }
+.sun g { stroke: var(--ray); stroke-width: 7; stroke-linecap: round; transform-origin: 60px 60px; animation: sea-spin 40s linear infinite; }
+.sun circle { fill: var(--sun); }
+@keyframes sea-flow  { to { transform: translateX(-50%); } }
+@keyframes sea-bob   { to { transform: translateY(1.6vh); } }
+@keyframes sea-sail  { from { transform: translateX(-40vw); } to { transform: translateX(110vw); } }
+@keyframes sea-boing { to { transform: scale(1.05, .94) translateY(6px); } }
+@keyframes sea-rise  { to { transform: translateY(calc(-100vh - 120px)); } }
+@keyframes sea-sway  { from { transform: translateX(-9px); } to { transform: translateX(9px); } }
+@keyframes sea-spin  { to { transform: rotate(360deg); } }
+.sea-paused .sea * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .sea * { animation-play-state: paused; } .sea-toggle { display: none; } }
+@media print { .sea { display: none; } }
+.sea-toggle {
+  margin-top: 12px; padding: 5px 12px; font: inherit; font-size: 12px; cursor: pointer;
+  color: var(--color-text-muted); background: var(--color-bg);
+  border: 1px solid var(--color-border); border-radius: var(--rounded-full);
+}
