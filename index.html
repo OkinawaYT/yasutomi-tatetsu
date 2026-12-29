@@ -17,11 +17,19 @@
     });
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js" integrity="sha256-Rdw90D3AegZwWiwpibjH9wkBPwS9U4bjJ51ORH8H69c=" crossorigin="anonymous"></script>
+  <script>
+    // 最初の描画の前にテーマを決め、ダークモードで白く光るのを防ぐ
+    try {
+      const t = localStorage.getItem('tatetsu-theme');
+      if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+    } catch {}
+  </script>
 </head>
 <body>
-  <nav id="nav"></nav>
-  <header id="bio"          class="section section-hero"></header>
-  <main>
+  <a class="skip-link" href="#main">本文へ / Skip to content</a>
+  <nav id="nav" aria-label="Main"></nav>
+  <main id="main" tabindex="-1">
+    <section id="bio"          class="section section-hero"></section>
     <section id="research-summary" class="section"></section>
     <section id="publications" class="section"></section>
     <section id="talks"        class="section"></section>
@@ -34,6 +42,10 @@
     <section id="news"         class="section"></section>
     <section id="contact"      class="section"></section>
   </main>
+  <noscript>
+    <p class="error">このサイトの表示には JavaScript が必要です。業績は <a href="https://researchmap.jp/yasutomi_tatetsu">researchmap</a> でもご覧いただけます。<br>
+    This site needs JavaScript. My publications are also listed on <a href="https://researchmap.jp/yasutomi_tatetsu?lang=en">researchmap</a>.</p>
+  </noscript>
   <footer id="footer"></footer>
   <script defer src="assets/app.js"></script>
 </body>

@@ -93,7 +93,11 @@ function t(val, fallback = '') {
   return val[lang] || val['en'] || val['ja'] || fallback;
 }
 function esc(s) {
-  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+// 論文・発表の題名用。Researchmap の題名に含まれる <sub>2</sub> や <i>H</i> だけをタグとして残す
+function escTitle(s) {
+  return esc(s).replace(/&lt;(\/?)(sub|sup|i|b|em)&gt;/gi, '<$1$2>');
 }
 function dateYear(d) { return d ? String(d).slice(0, 4) : ''; }
 function dateYM(d)   { return d ? String(d).slice(0, 7) : ''; }
@@ -194,21 +198,29 @@ function renderNav(profile) {
   const brand     = profile?.brand || 'Tatetsu Lab.';
   const otherLang = lang === 'en' ? 'ja' : 'en';
   const otherFlag = lang === 'en' ? '🇯🇵' : '🇬🇧';
+  const switchLabel = otherLang === 'ja' ? '日本語に切り替え' : 'Switch to English';
+  const themeLabel  = lang === 'ja' ? 'ダークモード切替' : 'Toggle dark mode';
   document.getElementById('nav').innerHTML = `
     <div class="nav-inner">
       <a href="${makeUrl('bio')}" class="nav-brand"><img src="assets/me_icon.webp" alt="" width="28" height="28" class="nav-brand-icon">${esc(brand)}</a>
       <div class="nav-links">
         ${NAV_PAGES.map(([page, enLabel, jaLabel]) => {
           const label  = lang === 'ja' ? jaLabel : enLabel;
-          const active = currentPage === page ? ' class="nav-active"' : '';
+          const active = currentPage === page ? ' class="nav-active" aria-current="page"' : '';
           return `<a href="${makeUrl(page)}"${active}>${label}</a>`;
         }).join('')}
-        <a href="${makeUrl(currentPage, otherLang)}" class="nav-lang"
-           title="${otherLang === 'ja' ? '日本語に切り替え' : 'Switch to English'}">${otherFlag}</a>
+      </div>
+      <div class="nav-tools">
+        <a href="${makeUrl(currentPage, otherLang)}" class="nav-lang" hreflang="${otherLang}"
+           title="${switchLabel}" aria-label="${switchLabel}">${otherFlag}</a>
         <button type="button" id="theme-toggle" class="theme-toggle"
-           title="${lang === 'ja' ? 'ダークモード切替' : 'Toggle dark mode'}" aria-label="Toggle dark mode"></button>
+           title="${themeLabel}" aria-label="${themeLabel}"></button>
       </div>
     </div>`;
+  // スマホでは横スクロールするので、現在のページが見える位置まで動かす
+  const links = document.querySelector('.nav-links');
+  const active = links.querySelector('.nav-active');
+  if (active) links.scrollLeft = active.offsetLeft - (links.clientWidth - active.offsetWidth) / 2;
   bindThemeToggle();
 }
 
@@ -343,7 +355,7 @@ function pubsDashboard(items) {
     <div class="db-kpis">${mkKpi(kpis)}</div>
     <div class="db-chart">
       <p class="db-chart-label">${label ? '年別発表数' : 'Publications per year'}</p>
-      <div class="db-canvas-wrap"><canvas id="chart-pubs"></canvas></div>
+      <div class="db-canvas-wrap"><canvas id="chart-pubs" role="img" aria-label="${label ? '年別発表数' : 'Publications per year'}"></canvas></div>
     </div>
   </div>`;
 }
@@ -406,7 +418,7 @@ function talksDashboard(items) {
     <div class="db-kpis">${mkKpi(kpis)}</div>
     <div class="db-chart">
       <p class="db-chart-label">${label ? '年別発表数（種別）' : 'Presentations per year by type'}</p>
-      <div class="db-canvas-wrap"><canvas id="chart-talks"></canvas></div>
+      <div class="db-canvas-wrap"><canvas id="chart-talks" role="img" aria-label="${label ? '年別発表数（種別）' : 'Presentations per year by type'}"></canvas></div>
     </div>
   </div>`;
 }
@@ -426,7 +438,7 @@ function activitiesDashboard(items) {
     <div class="db-kpis">${mkKpi(kpis)}</div>
     <div class="db-chart">
       <p class="db-chart-label">${label ? '年別活動件数' : 'Activities per year'}</p>
-      <div class="db-canvas-wrap"><canvas id="chart-acts"></canvas></div>
+      <div class="db-canvas-wrap"><canvas id="chart-acts" role="img" aria-label="${label ? '年別活動件数' : 'Activities per year'}"></canvas></div>
     </div>
   </div>`;
 }
@@ -436,26 +448,26 @@ function renderPublications(data) {
   const items = (data.items || []).filter(p => !p.draft);
   const label = lang === 'ja';
   if (!items.length) {
-    el.innerHTML = `<h2 class="section-title">${label ? '論文・業績' : 'Publications'}</h2><p class="empty-state">—</p>`;
+    el.innerHTML = `<h1 class="section-title">${label ? '論文・業績' : 'Publications'}</h1><p class="empty-state">—</p>`;
     return;
   }
   el.innerHTML = `
-    <h2 class="section-title">${label ? '論文・業績' : 'Publications'}</h2>
+    <h1 class="section-title">${label ? '論文・業績' : 'Publications'}</h1>
     ${pubsDashboard(items)}
     <div class="table-wrap">
       <table class="data-table">
         <thead><tr>
-          <th style="width:60px">${label ? '年' : 'Year'}</th>
-          <th>${label ? '著者' : 'Authors'}</th>
-          <th>${label ? 'タイトル' : 'Title'}</th>
-          <th>${label ? '掲載誌' : 'Journal'}</th>
+          <th scope="col" style="width:60px">${label ? '年' : 'Year'}</th>
+          <th scope="col">${label ? '著者' : 'Authors'}</th>
+          <th scope="col">${label ? 'タイトル' : 'Title'}</th>
+          <th scope="col">${label ? '掲載誌' : 'Journal'}</th>
         </tr></thead>
         <tbody>
           ${items.map(p => {
             const title = (lang === 'ja' && p.title_ja) ? p.title_ja : p.title;
             const link = p.doi
-              ? `<a href="https://doi.org/${p.doi}" target="_blank" rel="noopener">${esc(title)}</a>`
-              : esc(title);
+              ? `<a href="https://doi.org/${p.doi}" target="_blank" rel="noopener">${escTitle(title)}</a>`
+              : escTitle(title);
             return `<tr>
               <td class="col-year">${dateYear(p.date)}</td>
               <td class="col-authors">${esc(p.authors || '')}</td>
@@ -511,10 +523,15 @@ function renderTalks(presData, mediaData) {
   const pres  = (presData.items  || []).filter(p => !p.draft);
   const media = (mediaData.items || []).filter(m => !m.draft);
   const label = lang === 'ja';
-  const typeMap = { oral_presentation: 'Oral', poster_presentation: 'Poster', invited: 'Invited' };
+  // 学会発表の種別（Researchmap の値 → 表示名）
+  const typeMap = {
+    oral_presentation: 'Oral', poster_presentation: 'Poster',
+    invited_oral_presentation: 'Invited', keynote_oral_presentation: 'Keynote',
+    nominated_symposium: 'Symposium', public_discourse: 'Public', others: 'Other',
+  };
 
   if (!pres.length && !media.length) {
-    el.innerHTML = `<h2 class="section-title">${label ? '発表・メディア' : 'Talks & Media'}</h2><p class="empty-state">—</p>`;
+    el.innerHTML = `<h1 class="section-title">${label ? '発表・メディア' : 'Talks & Media'}</h1><p class="empty-state">—</p>`;
     return;
   }
 
@@ -524,22 +541,22 @@ function renderTalks(presData, mediaData) {
     <p class="map-note">${label ? '発表地点（ピンの大きさ = 件数）' : 'Presentation locations — circle size = number of talks'}</p>` : '';
 
   const presTable = pres.length ? `
-    <h3 class="subsection-title">${label ? '学会発表' : 'Presentations'}</h3>
+    <h2 class="subsection-title">${label ? '学会発表' : 'Presentations'}</h2>
     <div class="table-wrap">
       <table class="data-table">
         <thead><tr>
-          <th style="width:70px">${label ? '年月' : 'Date'}</th>
-          <th>${label ? 'タイトル' : 'Title'}</th>
-          <th>${label ? '学会・イベント' : 'Event'}</th>
-          <th>${label ? '場所' : 'Location'}</th>
-          <th style="width:70px">${label ? '形式' : 'Type'}</th>
+          <th scope="col" style="width:70px">${label ? '年月' : 'Date'}</th>
+          <th scope="col">${label ? 'タイトル' : 'Title'}</th>
+          <th scope="col">${label ? '学会・イベント' : 'Event'}</th>
+          <th scope="col">${label ? '場所' : 'Location'}</th>
+          <th scope="col" style="width:70px">${label ? '形式' : 'Type'}</th>
         </tr></thead>
         <tbody>
           ${pres.map(p => {
             const title = (lang === 'ja' && p.title_ja) ? p.title_ja : p.title;
             return `<tr>
               <td class="col-year">${dateYM(p.date)}</td>
-              <td class="col-title">${esc(title)}</td>
+              <td class="col-title">${escTitle(title)}</td>
               <td>${esc(p.event || '')}</td>
               <td>${esc(p.location || '')}</td>
               <td><span class="type-badge">${esc(typeMap[p.type] || p.type || '')}</span></td>
@@ -550,20 +567,20 @@ function renderTalks(presData, mediaData) {
     </div>` : '';
 
   const mediaTable = media.length ? `
-    <h3 class="subsection-title" style="margin-top:var(--spacing-md)">${label ? 'メディア掲載' : 'Media Coverage'}</h3>
+    <h2 class="subsection-title" style="margin-top:var(--spacing-md)">${label ? 'メディア掲載' : 'Media Coverage'}</h2>
     <div class="table-wrap">
       <table class="data-table">
         <thead><tr>
-          <th style="width:70px">${label ? '年月' : 'Date'}</th>
-          <th>${label ? 'タイトル' : 'Title'}</th>
-          <th>${label ? '媒体' : 'Publication'}</th>
+          <th scope="col" style="width:70px">${label ? '年月' : 'Date'}</th>
+          <th scope="col">${label ? 'タイトル' : 'Title'}</th>
+          <th scope="col">${label ? '媒体' : 'Publication'}</th>
         </tr></thead>
         <tbody>
           ${media.map(m => {
             const title = (lang === 'ja' && m.title_ja) ? m.title_ja : m.title;
             const titleCell = m.url
-              ? `<a href="${m.url}" target="_blank" rel="noopener">${esc(title)}</a>`
-              : esc(title);
+              ? `<a href="${m.url}" target="_blank" rel="noopener">${escTitle(title)}</a>`
+              : escTitle(title);
             return `<tr>
               <td class="col-year">${dateYM(m.date)}</td>
               <td class="col-title">${titleCell}</td>
@@ -575,7 +592,7 @@ function renderTalks(presData, mediaData) {
     </div>` : '';
 
   el.innerHTML = `
-    <h2 class="section-title">${label ? '発表・メディア' : 'Talks & Media'}</h2>
+    <h1 class="section-title">${label ? '発表・メディア' : 'Talks & Media'}</h1>
     ${talksDashboard(pres)}
     ${mapSection}${presTable}${mediaTable}`;
 
@@ -613,19 +630,19 @@ function renderExperience(expData, eduData, teachData, commData, assocData, awar
   const label = lang === 'ja';
 
   const expBlock = exp.length ? `
-    <h3 class="subsection-title">${label ? '職歴' : 'Career'}</h3>
+    <h2 class="subsection-title">${label ? '職歴' : 'Career'}</h2>
     <div class="timeline">
       ${exp.map(e => timelineItem(e.institution,e.institution_ja,e.department,e.department_ja,e.position,e.position_ja,e.from_date,e.to_date)).join('')}
     </div>` : '';
 
   const eduBlock = edu.length ? `
-    <h3 class="subsection-title">${label ? '学歴' : 'Education'}</h3>
+    <h2 class="subsection-title">${label ? '学歴' : 'Education'}</h2>
     <div class="timeline">
       ${edu.map(e => timelineItem(e.institution,e.institution_ja,e.department,e.department_ja,e.degree,e.degree_ja,e.from_date,e.to_date)).join('')}
     </div>` : '';
 
   const teachBlock = teach.length ? `
-    <h3 class="subsection-title">${label ? '担当授業' : 'Teaching'}</h3>
+    <h2 class="subsection-title">${label ? '担当授業' : 'Teaching'}</h2>
     <div class="card-grid">
       ${teach.map(t => {
         const subj = (lang === 'ja' && t.subject_ja) ? t.subject_ja : t.subject;
@@ -636,7 +653,7 @@ function renderExperience(expData, eduData, teachData, commData, assocData, awar
     </div>` : '';
 
   const commBlock = comm.length ? `
-    <h3 class="subsection-title">${label ? '委員会・役職' : 'Committee Memberships'}</h3>
+    <h2 class="subsection-title">${label ? '委員会・役職' : 'Committee Memberships'}</h2>
     <div class="card-grid">
       ${comm.map(c => {
         const name = (lang === 'ja' && c.name_ja) ? c.name_ja : c.name;
@@ -646,7 +663,7 @@ function renderExperience(expData, eduData, teachData, commData, assocData, awar
     </div>` : '';
 
   const assocBlock = assoc.length ? `
-    <h3 class="subsection-title">${label ? '学会・協会' : 'Academic Societies'}</h3>
+    <h2 class="subsection-title">${label ? '学会・協会' : 'Academic Societies'}</h2>
     <div class="card-grid">
       ${assoc.map(a => {
         const name = (lang === 'ja' && a.name_ja) ? a.name_ja : a.name;
@@ -656,7 +673,7 @@ function renderExperience(expData, eduData, teachData, commData, assocData, awar
     </div>` : '';
 
   const awardsBlock = awards.length ? `
-    <h3 class="subsection-title">${label ? '受賞・奨学金' : 'Awards & Scholarships'}</h3>
+    <h2 class="subsection-title">${label ? '受賞・奨学金' : 'Awards & Scholarships'}</h2>
     <div class="card-grid">
       ${awards.map(a => {
         const title = (lang === 'ja' && a.title_ja) ? a.title_ja : a.title;
@@ -665,7 +682,7 @@ function renderExperience(expData, eduData, teachData, commData, assocData, awar
     </div>` : '';
 
   const body = expBlock + eduBlock + teachBlock + commBlock + assocBlock + awardsBlock;
-  el.innerHTML = `<h2 class="section-title">${label ? '経歴' : 'Experience'}</h2>${body || '<p class="empty-state">—</p>'}`;
+  el.innerHTML = `<h1 class="section-title">${label ? '経歴' : 'Experience'}</h1>${body || '<p class="empty-state">—</p>'}`;
 }
 
 // ── Projects ─────────────────────────────────────────────────────────────────
@@ -674,18 +691,18 @@ function renderProjects(data) {
   const items = (data.items || []).filter(p => !p.draft);
   const label = lang === 'ja';
   if (!items.length) {
-    el.innerHTML = `<h2 class="section-title">${label ? '研究プロジェクト' : 'Research Projects'}</h2><p class="empty-state">—</p>`;
+    el.innerHTML = `<h1 class="section-title">${label ? '研究プロジェクト' : 'Research Projects'}</h1><p class="empty-state">—</p>`;
     return;
   }
   el.innerHTML = `
-    <h2 class="section-title">${label ? '研究プロジェクト' : 'Research Projects'}</h2>
+    <h1 class="section-title">${label ? '研究プロジェクト' : 'Research Projects'}</h1>
     <div class="card-grid">
       ${items.map(p => {
         const title = (lang === 'ja' && p.title_ja) ? p.title_ja : p.title;
         const range = [dateYear(p.from_date), p.to_date ? dateYear(p.to_date) : (label ? '現在' : 'Present')].filter(Boolean).join(' – ');
         const kakenLink = p.kaken_url ? `<a href="${p.kaken_url}" class="project-link" target="_blank" rel="noopener">KAKEN →</a>` : '';
         return `<div class="project-card">
-          <div class="project-title">${esc(title)}</div>
+          <div class="project-title">${escTitle(title)}</div>
           <div class="project-date">${esc(range)}</div>
           ${p.investigators ? `<div class="project-meta">${label ? '研究者:' : 'Investigators:'} ${esc(p.investigators)}</div>` : ''}
           ${p.system ? `<div class="project-meta">${label ? '制度:' : 'System:'} ${esc(p.system)}</div>` : ''}
@@ -703,7 +720,7 @@ function renderActivities(data) {
   const items = (data.items || []).filter(a => !a.draft);
   const label = lang === 'ja';
   if (!items.length) {
-    el.innerHTML = `<h2 class="section-title">${label ? '社会貢献活動' : 'Activities'}</h2><p class="empty-state">—</p>`;
+    el.innerHTML = `<h1 class="section-title">${label ? '社会貢献活動' : 'Activities'}</h1><p class="empty-state">—</p>`;
     return;
   }
 
@@ -713,23 +730,23 @@ function renderActivities(data) {
     <p class="map-note">${label ? '活動場所（ピンの大きさ = 件数）' : 'Activity locations — circle size = count'}</p>` : '';
 
   el.innerHTML = `
-    <h2 class="section-title">${label ? '社会貢献活動' : 'Activities'}</h2>
+    <h1 class="section-title">${label ? '社会貢献活動' : 'Activities'}</h1>
     ${activitiesDashboard(items)}
     ${mapSection}
     <div class="table-wrap">
       <table class="data-table">
         <thead><tr>
-          <th style="width:70px">${label ? '年月' : 'Date'}</th>
-          <th>${label ? 'タイトル' : 'Title'}</th>
-          <th>${label ? '組織' : 'Organization'}</th>
-          <th style="width:100px">${label ? '場所' : 'Location'}</th>
+          <th scope="col" style="width:70px">${label ? '年月' : 'Date'}</th>
+          <th scope="col">${label ? 'タイトル' : 'Title'}</th>
+          <th scope="col">${label ? '組織' : 'Organization'}</th>
+          <th scope="col" style="width:100px">${label ? '場所' : 'Location'}</th>
         </tr></thead>
         <tbody>
           ${items.map(a => {
             const title = (lang === 'ja' && a.title_ja) ? a.title_ja : a.title;
             return `<tr>
               <td class="col-year">${dateYM(a.date)}</td>
-              <td class="col-title">${esc(title)}</td>
+              <td class="col-title">${escTitle(title)}</td>
               <td>${esc(a.organization || '')}</td>
               <td>${esc(a.location || '')}</td>
             </tr>`;
@@ -828,7 +845,7 @@ function renderNews(data, pubs, pres, awards) {
         <span class="news-date">${dateYM(item.date)}</span>
         <div>
           <span class="news-tag">${esc(item.typeLabel)}</span>
-          <div class="news-title">${esc(item.title)}</div>
+          <div class="news-title">${escTitle(item.title)}</div>
           ${item.sub ? `<div class="news-body">${esc(item.sub)}</div>` : ''}
           ${item.url ? `<a class="news-link" href="${item.url}" target="_blank" rel="noopener">${label ? '詳細 →' : 'View →'}</a>` : ''}
         </div>
@@ -904,7 +921,7 @@ function renderPillars(pillars) {
   return `
     ${sections}
     <div class="hl-modal-overlay" id="hl-modal-overlay">
-      <div class="hl-modal" role="dialog" aria-modal="true">
+      <div class="hl-modal" role="dialog" aria-modal="true" aria-labelledby="hl-modal-title">
         <button type="button" class="hl-modal-close" id="hl-modal-close" aria-label="${label ? '閉じる' : 'Close'}">✕</button>
         <div class="hl-modal-media" id="hl-modal-media"></div>
         <div class="hl-modal-content">
@@ -922,25 +939,36 @@ function bindHighlightCards() {
   const titleEl = document.getElementById('hl-modal-title');
   const bodyEl = document.getElementById('hl-modal-body');
 
+  const closeBtn = document.getElementById('hl-modal-close');
+  let opener = null; // 閉じたときにフォーカスを戻すカード
+
   function openModal(i) {
+    opener = document.activeElement;
     const tp = HIGHLIGHT_TOPICS[i];
     mediaEl.innerHTML = topicMediaHtml(tp);
     titleEl.textContent = t(tp.title);
     bodyEl.textContent = t(tp.body);
     overlay.classList.add('is-open');
     document.body.style.overflow = 'hidden';
+    closeBtn.focus();
   }
   function closeModal() {
+    if (!overlay.classList.contains('is-open')) return;
     overlay.classList.remove('is-open');
     document.body.style.overflow = '';
+    opener?.focus();
   }
 
   document.querySelectorAll('.hl-card').forEach(card => {
     card.addEventListener('click', () => openModal(Number(card.dataset.hlIndex)));
   });
-  document.getElementById('hl-modal-close').addEventListener('click', closeModal);
+  closeBtn.addEventListener('click', closeModal);
   overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+  document.addEventListener('keydown', e => {
+    if (!overlay.classList.contains('is-open')) return;
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); } // 操作できるのは閉じるボタンだけ
+  });
 }
 
 // テーマ名 → 表示ラベル（videos.json の各項目に "theme" があればテーマ別タブを表示）
@@ -962,8 +990,8 @@ function renderVideoCarousel(videos) {
 
   const cardHtml = v => `
     <div class="video-card" data-theme="${esc(v.theme || '')}">
-      <button type="button" class="video-thumb-btn" data-yt="${esc(v.youtube_id)}" aria-label="${label ? '動画を再生' : 'Play video'}">
-        <img class="video-thumb" src="https://img.youtube.com/vi/${esc(v.youtube_id)}/hqdefault.jpg" alt="${esc(t(v.title))}" loading="lazy">
+      <button type="button" class="video-thumb-btn" data-yt="${esc(v.youtube_id)}" aria-label="${label ? '動画を再生' : 'Play video'}: ${esc(t(v.title))}">
+        <img class="video-thumb" src="https://img.youtube.com/vi/${esc(v.youtube_id)}/hqdefault.jpg" alt="" loading="lazy">
         <span class="video-play">▶</span>
       </button>
       <p class="video-title">${esc(t(v.title))}</p>
@@ -975,9 +1003,9 @@ function renderVideoCarousel(videos) {
   }
 
   const tabsHtml = `
-    <div class="video-tabs" role="tablist">
-      <button type="button" class="video-tab is-active" data-theme-tab="">${label ? 'すべて' : 'All'}</button>
-      ${themes.map(th => `<button type="button" class="video-tab" data-theme-tab="${esc(th)}">${esc(t(VIDEO_THEME_LABELS[th]) || th)}</button>`).join('')}
+    <div class="video-tabs" role="group" aria-label="${label ? '動画のテーマ' : 'Video themes'}">
+      <button type="button" class="video-tab is-active" aria-pressed="true" data-theme-tab="">${label ? 'すべて' : 'All'}</button>
+      ${themes.map(th => `<button type="button" class="video-tab" aria-pressed="false" data-theme-tab="${esc(th)}">${esc(t(VIDEO_THEME_LABELS[th]) || th)}</button>`).join('')}
     </div>`;
   return `${tabsHtml}<div class="video-carousel">${items.map(cardHtml).join('')}</div>`;
 }
@@ -987,8 +1015,10 @@ function bindVideoTabs() {
   if (!tabs.length) return;
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
-      tabs.forEach(x => x.classList.remove('is-active'));
-      tab.classList.add('is-active');
+      tabs.forEach(x => {
+        x.classList.toggle('is-active', x === tab);
+        x.setAttribute('aria-pressed', String(x === tab));
+      });
       const theme = tab.dataset.themeTab;
       document.querySelectorAll('.video-card').forEach(card => {
         card.style.display = (!theme || card.dataset.theme === theme) ? '' : 'none';
@@ -1007,7 +1037,7 @@ function bindVideoCarousel() {
       card.innerHTML = `
         <div class="video-embed-wrap">
           <iframe src="https://www.youtube.com/embed/${id}?autoplay=1"
-                  title="YouTube video" frameborder="0"
+                  title="${esc(card.querySelector('.video-title')?.textContent)}" frameborder="0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowfullscreen loading="lazy"></iframe>
         </div>${titleHtml}`;
@@ -1025,7 +1055,7 @@ function renderPlaylistGrid(playlists) {
   const cards = items.map(p => `
     <a class="playlist-card" href="https://www.youtube.com/playlist?list=${esc(p.id)}" target="_blank" rel="noopener">
       <span class="playlist-thumb-stack" aria-hidden="true"></span>
-      <img class="playlist-thumb" src="https://img.youtube.com/vi/${esc(p.thumb_video)}/hqdefault.jpg" alt="${esc(p.title)}" loading="lazy">
+      <img class="playlist-thumb" src="https://img.youtube.com/vi/${esc(p.thumb_video)}/hqdefault.jpg" alt="" loading="lazy">
       <span class="playlist-count">${esc(p.count)}${label ? '本' : ''}</span>
       <span class="playlist-title">${esc(p.title)}</span>
     </a>`).join('');
@@ -1057,12 +1087,12 @@ function renderMaterials(data) {
   if (!items.length) { el.classList.add('no-data'); el.style.display = 'none'; return; }
   const label = lang === 'ja';
   el.innerHTML = `
-    <h2 class="section-title">${label ? '資料・ツール' : 'Materials & Tools'}</h2>
+    <h1 class="section-title">${label ? '資料・ツール' : 'Materials & Tools'}</h1>
     <div class="materials-grid">
       ${items.map(m => `
         <div class="material-card">
           ${m.icon ? `<div class="material-icon">${m.icon}</div>` : ''}
-          <h3 class="material-title">${esc(t(m.title))}</h3>
+          <h2 class="material-title">${esc(t(m.title))}</h2>
           <p class="material-desc">${esc(t(m.description))}</p>
           <div class="material-links">
             ${m.url ? `<a href="${m.url}" class="btn-primary">${label ? '開く →' : 'Open →'}</a>` : ''}
@@ -1080,9 +1110,10 @@ function renderContact() {
   const el = document.getElementById('contact');
   const label = lang === 'ja';
   el.innerHTML = `
-    <h2 class="section-title">${label ? 'お問い合わせ' : 'Contact'}</h2>
+    <h1 class="section-title">${label ? 'お問い合わせ' : 'Contact'}</h1>
     <div class="contact-form-wrap">
       <iframe src="${CONTACT_FORM_URL}?embedded=true"
+              title="${label ? 'お問い合わせフォーム' : 'Contact form'}"
               class="contact-iframe"
               frameborder="0"
               marginheight="0"
