@@ -378,6 +378,12 @@ def _fetch(rm_type):
 
 def _write_json(name, items):
     path = f"{SITE_DATA}/{name}.json"
+    # 中身が同じなら書き換えない（日付だけの週次コミットを作らないため）
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            if json.load(f).get("items") == items:
+                print(f"  -- {path} unchanged ({len(items)} items)")
+                return
     payload = {"updated": str(date.today()), "items": items}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)

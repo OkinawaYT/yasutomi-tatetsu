@@ -3,6 +3,11 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # Researchmap 同期のコミットは GITHUB_TOKEN で push されるため、上の push では動かない。
+  # 同期が終わったら、こちらで公開する。
+  workflow_run:
+    workflows: ["Sync Researchmap Data"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +24,7 @@ env:
 
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
